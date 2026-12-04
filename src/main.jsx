@@ -18,7 +18,12 @@ const router = createBrowserRouter([
       },
       {
         path: "/game1/infinite",
-        element: <Game1Infinite />,
+        element: <Game1Infinite key="all" />,
+      },
+      {
+        // Partie rapide : 10 champions tirés au hasard parmi tous
+        path: "/game1/quick",
+        element: <Game1Infinite key="quick" championCount={10} />,
       },
       {
         path: "*",
@@ -31,5 +36,5 @@ const router = createBrowserRouter([
 ReactDOM.createRoot(document.getElementById("root")).render(
   <ChampionsProvider>
     <RouterProvider router={router} />
-  </ChampionsProvider>
+  </ChampionsProvider>,
 );
