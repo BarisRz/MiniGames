@@ -343,6 +343,7 @@ export default function Game1Infinite({
         history={history}
         score={score}
         getSplashUrl={getSplashUrl}
+        perfectPoints={POINTS_MAX}
         onReplay={() => window.location.reload()}
       />
     );
