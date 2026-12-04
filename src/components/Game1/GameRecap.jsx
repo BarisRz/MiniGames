@@ -1,12 +1,19 @@
 import PropTypes from "prop-types";
 import { Link } from "react-router-dom";
+import { Sparkles } from "lucide-react";
 
 /**
  * Récapitulatif de fin de partie : une ligne par champion, dans l'ordre joué, avec son
  * résultat et ses points. L'artwork du champion est intégré à droite de la ligne, en
  * fondu, comme les cartes de l'accueil.
  */
-function GameRecap({ history, score, getSplashUrl, onReplay }) {
+function GameRecap({
+  history,
+  score,
+  getSplashUrl,
+  onReplay,
+  perfectPoints = 10,
+}) {
   const found = history.filter((round) => round.result === "correct").length;
   const missed = history.length - found;
 
@@ -30,10 +37,16 @@ function GameRecap({ history, score, getSplashUrl, onReplay }) {
       <ol className="mt-6 flex flex-col gap-2">
         {history.map((round, index) => {
           const isCorrect = round.result === "correct";
+          // Trouvé avant le moindre palier de netteté : mise en avant dorée
+          const isPerfect = isCorrect && round.points >= perfectPoints;
           return (
             <li
               key={round.id}
-              className="h-20 rounded-xl bg-no-repeat overflow-hidden max-[500px]:h-16"
+              className={`h-20 rounded-xl bg-no-repeat overflow-hidden max-[500px]:h-16 ${
+                isPerfect
+                  ? "ring-2 ring-amber-400 shadow-[0_0_18px_rgba(251,191,36,0.45)]"
+                  : ""
+              }`}
               style={{
                 backgroundImage: `url(${getSplashUrl(round.id)})`,
                 backgroundSize: "55% auto",
@@ -42,7 +55,11 @@ function GameRecap({ history, score, getSplashUrl, onReplay }) {
             >
               <div
                 className={`h-full flex items-center gap-4 pl-6 pr-4 rounded-xl border bg-gradient-to-r from-secondary from-45% to-transparent dark:from-dark-secondary dark:from-45% max-[500px]:pl-4 max-[500px]:gap-3 ${
-                  isCorrect ? "border-green-500/50" : "border-red-500/40"
+                  isPerfect
+                    ? "border-transparent from-amber-50 dark:from-[#3a3024]"
+                    : isCorrect
+                      ? "border-green-500/50"
+                      : "border-red-500/40"
                 }`}
               >
                 <span className="w-6 shrink-0 text-right text-sm font-bold text-subtitle dark:text-dark-subtitle">
@@ -52,17 +69,24 @@ function GameRecap({ history, score, getSplashUrl, onReplay }) {
                   <p className="truncate text-xl font-bold text-title dark:text-dark-title max-[500px]:text-base">
                     {round.name}
                   </p>
-                  <p
-                    className={`text-sm font-semibold ${
-                      isCorrect
-                        ? "text-green-600 dark:text-green-500"
-                        : "text-red-500"
-                    }`}
-                  >
-                    {isCorrect
-                      ? `Trouvé · +${round.points} ${round.points > 1 ? "pts" : "pt"}`
-                      : "Raté · 0 pt"}
-                  </p>
+                  {isPerfect ? (
+                    <p className="flex items-center gap-1 text-sm font-bold text-amber-600 dark:text-amber-400">
+                      <Sparkles size={14} className="shrink-0" />
+                      Parfait · +{round.points} pts
+                    </p>
+                  ) : (
+                    <p
+                      className={`text-sm font-semibold ${
+                        isCorrect
+                          ? "text-green-600 dark:text-green-500"
+                          : "text-red-500"
+                      }`}
+                    >
+                      {isCorrect
+                        ? `Trouvé · +${round.points} ${round.points > 1 ? "pts" : "pt"}`
+                        : "Raté · 0 pt"}
+                    </p>
+                  )}
                 </div>
               </div>
             </li>
@@ -102,6 +126,7 @@ GameRecap.propTypes = {
   score: PropTypes.number.isRequired,
   getSplashUrl: PropTypes.func.isRequired,
   onReplay: PropTypes.func.isRequired,
+  perfectPoints: PropTypes.number, // Points d'une manche parfaite (aucun palier de netteté)
 };
 
 export default GameRecap;

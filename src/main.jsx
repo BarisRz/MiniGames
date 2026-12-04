@@ -6,6 +6,7 @@ import App from "./pages/App.jsx";
 import Home from "./pages/Home.jsx";
 import Game1Infinite from "./pages/Game1Infinite.jsx";
 import ErrorPage from "./pages/ErrorPage.jsx";
+import About from "./pages/About.jsx";
 import "./index.scss";
 
 const router = createBrowserRouter([
@@ -24,6 +25,10 @@ const router = createBrowserRouter([
         // Partie rapide : 10 champions tirés au hasard parmi tous
         path: "/game1/quick",
         element: <Game1Infinite key="quick" championCount={10} />,
+      },
+      {
+        path: "/propos",
+        element: <About />,
       },
       {
         path: "*",
