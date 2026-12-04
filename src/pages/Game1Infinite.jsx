@@ -1,15 +1,31 @@
 import Fuse from "fuse.js";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { useChampion } from "../contexts/ChampionsContext";
 import PixelatedImage from "../components/Game1/PixelatedImage";
+import ChampionIcon from "../components/ChampionIcon";
 import { isCorrectAnswer } from "../utils/gameLogic";
 import { Check } from "lucide-react";
+
+// Configuration de Fuse.js pour afficher des suggestions
+const fuseOptions = {
+  minMatchCharLength: 1,
+  includeMatches: true,
+  keys: ["id", "name"],
+  threshold: 0.1,
+  useExtendedSearch: true,
+};
 
 export default function Game1Infinite() {
   const { championList, setChampionList } = useChampion();
   const [search, setSearch] = useState("");
   const [chosenChampion, setChosenChampion] = useState(0);
   const [isImageClear, setIsImageClear] = useState(false);
+
+  // Instance Fuse recréée uniquement quand la liste change
+  const fuse = useMemo(
+    () => new Fuse(championList ?? [], fuseOptions),
+    [championList]
+  );
 
   // Change le champion choisi à chaque mise à jour de la liste
   useEffect(() => {
@@ -64,16 +80,6 @@ export default function Game1Infinite() {
       </div>
     );
 
-  // Configuration de Fuse.js pour afficher des suggestions
-  const fuseOptions = {
-    minMatchCharLength: 1,
-    includeMatches: true,
-    keys: ["id", "name"],
-    threshold: 0.1,
-    useExtendedSearch: true,
-  };
-
-  const fuse = new Fuse(championList, fuseOptions);
   const searchResults = search ? fuse.search(search, { limit: 10 }) : [];
 
   return (
@@ -108,11 +114,7 @@ export default function Game1Infinite() {
             type="button"
             onClick={() => handleKeyDown({ key: "Enter" }, result.item.name)}
           >
-            <img
-              src={`https://ddragon.leagueoflegends.com/cdn/14.23.1/img/champion/${result.item.id}.png`}
-              className="h-10 w-10"
-              alt={result.item.name}
-            />
+            <ChampionIcon champion={result.item} size={40} />
             <p className="dark:text-dark-title text-title">
               {result.item.name}
             </p>
