@@ -16,6 +16,7 @@ function preloadSprites(version, champions) {
 export function ChampionsProvider({ children }) {
   const [championList, setChampionList] = useState(null);
   const [version, setVersion] = useState(null);
+  const [totalChampions, setTotalChampions] = useState(0);
 
   useEffect(() => {
     fetch(`${DDRAGON_URL}/api/versions.json`)
@@ -30,14 +31,15 @@ export function ChampionsProvider({ children }) {
             const championsArray = Object.values(element.data);
             preloadSprites(latestVersion, championsArray);
             setVersion(latestVersion);
+            setTotalChampions(championsArray.length);
             setChampionList(championsArray);
           });
       });
   }, []);
 
   const value = useMemo(() => {
-    return { championList, setChampionList, version };
-  }, [championList, setChampionList, version]);
+    return { championList, setChampionList, version, totalChampions };
+  }, [championList, setChampionList, version, totalChampions]);
 
   return (
     <ChampionsContext.Provider value={value}>

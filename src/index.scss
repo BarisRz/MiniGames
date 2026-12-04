@@ -33,12 +33,6 @@
     @apply p-1 px-3 text-subtitle font-semibold text-sm bg-secondary border border-secondary-accent;
     @apply dark:bg-dark-secondary dark:border-dark-secondary2 text-dark-subtitle;
   }
-
-  // Game1
-  .game1-selection-btn {
-    @apply bg-secondary hover:bg-primary text-title text-4xl hover:shadow-lg font-bold w-80 h-16 flex items-center justify-center rounded-lg border border-secondary hover:border-accent max-[600px]:w-48 max-[600px]:h-12 max-[600px]:text-xl transition-colors;
-    @apply dark:bg-dark-secondary dark:border-dark-secondary2 dark:text-dark-title dark:hover:border-accent dark:hover:bg-dark-primary;
-  }
 }
 
 // Scrollbar
@@ -74,4 +68,34 @@ html {
 body {
   overflow-y: scroll; /* Pour rendre l'élément défilable */
   -webkit-overflow-scrolling: auto; /* Pour rendre la barre de défilement flottante sur les appareils tactiles */
+}
+
+// Game1 : apparition du nom du champion raté
+@keyframes missed-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+// Accueil : apparition de la fenêtre de choix du mode de jeu
+@keyframes dialog-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes dialog-pop-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
 }
