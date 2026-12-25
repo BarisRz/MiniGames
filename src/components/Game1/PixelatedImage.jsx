@@ -27,11 +27,10 @@ const PixelatedImage = ({
   pixelSize,
   status = "playing",
   championName,
-  timeLeft,
   elapsed,
   roundStart,
   roundDuration,
-  revealCountdown,
+  isLastStep = false,
   isMuted = false,
   onToggleMute,
 }) => {
@@ -39,7 +38,6 @@ const PixelatedImage = ({
   const timerBarRef = useRef(null);
   const isImageClear = status !== "playing";
   const effectivePixelSize = isImageClear ? 1 : pixelSize;
-  const isRevealed = timeLeft <= revealCountdown + 1e-6; // Image nette, plus que quelques secondes
 
   // useLayoutEffect : l'image est dessinée avant l'affichage, dans la même frame que le
   // changement de statut, pour éviter de voir l'ancienne image sans son texte
@@ -190,11 +188,11 @@ const PixelatedImage = ({
             </p>
           </div>
         )}
-        {/* Barre du temps restant : se vide sur toute la manche, rouge une fois l'image nette */}
+        {/* Barre du temps restant : se vide sur toute la manche, rouge au dernier palier */}
         <div
           ref={timerBarRef}
-          className={`absolute bottom-0 left-0 h-2 transition-colors max-[500px]:h-1.5 ${
-            isRevealed ? "bg-red-500" : "bg-accent"
+          className={`absolute bottom-0 left-0 h-4 transition-colors max-[500px]:h-2.5 ${
+            isLastStep ? "bg-red-500" : "bg-accent"
           }`}
         />
       </div>
@@ -213,11 +211,10 @@ PixelatedImage.propTypes = {
   pixelSize: PropTypes.number.isRequired,
   status: PropTypes.oneOf(["playing", "correct", "missed"]),
   championName: PropTypes.string,
-  timeLeft: PropTypes.number.isRequired,
   elapsed: PropTypes.number.isRequired,
   roundStart: PropTypes.number.isRequired,
   roundDuration: PropTypes.number.isRequired,
-  revealCountdown: PropTypes.number.isRequired,
+  isLastStep: PropTypes.bool, // Dernier palier : barre du timer en rouge
   isMuted: PropTypes.bool,
   onToggleMute: PropTypes.func,
 };

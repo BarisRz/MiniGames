@@ -13,6 +13,12 @@ import {
   getStoredMuted,
   storeMuted,
 } from "../utils/sounds";
+import {
+  getBlindtestMode,
+  getHighscore,
+  saveHighscore,
+} from "../utils/highscores";
+import HighscoreLine from "../components/Game1/HighscoreLine";
 import { Check } from "lucide-react";
 import PropTypes from "prop-types";
 
@@ -29,52 +35,52 @@ const ROUND_END_DELAY = 2000; // Durée d'affichage du résultat d'une manche (m
 // Durée totale d'une manche, en secondes : c'est le seul réglage à modifier
 export const ROUND_DURATION = 15;
 
-const REVEAL_COUNTDOWN = 3; // Secondes laissées une fois l'image complètement nette
 const PIXEL_START = 150; // Taille des pixels au début de la manche
-const PIXEL_STEPS = 5; // Nombre de paliers avant que l'image soit nette
+const PIXEL_END = 30; // Taille des pixels au dernier palier (plus haut = plus dur)
+const PIXEL_STEPS = 5; // Nombre de paliers de pixelisation dans une manche
 const EPSILON = 1e-6; // Marge pour les arrondis des calculs de temps (ex. 3 × 1.4)
 
 /**
- * Taille des pixels selon le temps écoulé. L'image se dépixelise en PIXEL_STEPS paliers
- * réguliers et devient nette quand il ne reste que REVEAL_COUNTDOWN secondes.
- * Ex. pour 18s : un palier toutes les 3s, nette après 15s.
+ * Taille des pixels selon le temps écoulé. La manche est découpée en PIXEL_STEPS paliers
+ * réguliers (ex. pour 15s : un palier toutes les 3s). L'image n'est jamais nette pendant
+ * la manche : à la fin du dernier palier, le champion est raté et la réponse s'affiche.
  *
- * Progression géométrique : la taille des pixels est divisée par le même facteur à chaque
- * palier (150 → 55 → 20 → 7 → 3 → 1), pour que chaque étape apporte autant de netteté.
- * Une baisse linéaire (150 → 120 → … → 30 → 1) changeait peu au début et beaucoup à la fin.
+ * Les paliers vont de PIXEL_START à PIXEL_END avec le même facteur à chaque palier
+ * (150 → 100 → 67 → 45 → 30). Avant, la descente allait jusqu'à 1 (150 → 55 → 20 → 7 → 3) :
+ * dès le 2e palier l'image était reconnaissable et les suivants ne servaient plus à rien.
  */
 const getPixelSize = (elapsed, roundDuration) => {
   const steps = getPixelStep(elapsed, roundDuration);
-  return Math.max(Math.round(PIXEL_START ** (1 - steps / PIXEL_STEPS)), 1);
+  const progress = steps / (PIXEL_STEPS - 1);
+  return Math.round(PIXEL_START * (PIXEL_END / PIXEL_START) ** progress);
 };
 
-// Points gagnés selon le palier de netteté au moment de la bonne réponse :
-// POINTS_MAX avant le premier palier, POINTS_MIN quand l'image est complètement nette,
-// barème exponentiel entre les deux : les premiers paliers, bien plus durs, valent
-// beaucoup plus que les derniers (10, 6, 4, 3, 2, 1 avec 5 paliers)
+// Points gagnés selon le palier au moment de la bonne réponse : POINTS_MAX au premier
+// palier, POINTS_MIN au dernier, barème exponentiel entre les deux : les premiers
+// paliers, bien plus durs, valent beaucoup plus que les derniers (10, 6, 3, 2, 1)
 const POINTS_MAX = 10;
 const POINTS_MIN = 1;
 const getPoints = (step) =>
-  Math.round(POINTS_MAX * (POINTS_MIN / POINTS_MAX) ** (step / PIXEL_STEPS));
+  Math.round(
+    POINTS_MAX * (POINTS_MIN / POINTS_MAX) ** (step / (PIXEL_STEPS - 1)),
+  );
 
-// Numéro du palier de netteté atteint (0 = début de manche, PIXEL_STEPS = image nette)
-const getPixelStep = (elapsed, roundDuration) => {
-  const revealTime = roundDuration - REVEAL_COUNTDOWN;
-  if (revealTime <= 0) return PIXEL_STEPS; // Manche trop courte : image nette directement
-  const stepSeconds = revealTime / PIXEL_STEPS;
-  return Math.min(Math.floor(elapsed / stepSeconds + EPSILON), PIXEL_STEPS);
-};
+// Durée d'un palier de pixelisation, en secondes
+const getStepSeconds = (roundDuration) => roundDuration / PIXEL_STEPS;
+
+// Numéro du palier atteint (0 = début de manche, PIXEL_STEPS - 1 = dernier palier)
+const getPixelStep = (elapsed, roundDuration) =>
+  Math.min(
+    Math.floor(elapsed / getStepSeconds(roundDuration) + EPSILON),
+    PIXEL_STEPS - 1,
+  );
 
 // Prochain instant (en secondes) où l'affichage change : palier suivant ou fin de manche
 const getNextTimerEvent = (elapsed, roundDuration) => {
-  const revealTime = roundDuration - REVEAL_COUNTDOWN;
-  if (revealTime > 0) {
-    const stepSeconds = revealTime / PIXEL_STEPS;
-    const nextStep =
-      (Math.floor(elapsed / stepSeconds + EPSILON) + 1) * stepSeconds;
-    if (nextStep <= revealTime + EPSILON) return nextStep;
-  }
-  return roundDuration;
+  const stepSeconds = getStepSeconds(roundDuration);
+  const nextStep =
+    (Math.floor(elapsed / stepSeconds + EPSILON) + 1) * stepSeconds;
+  return nextStep < roundDuration - EPSILON ? nextStep : roundDuration;
 };
 
 // URL du splash art d'un champion
@@ -129,6 +135,11 @@ export default function Game1Infinite({
   const [isReady, setIsReady] = useState(false); // Première image chargée, la partie peut commencer
   const inputRef = useRef(null);
   const [isMuted, setIsMuted] = useState(getStoredMuted); // Son coupé (mémorisé)
+  // Meilleur score du mode (un record par mode de jeu), lu au début de la partie
+  const highscoreMode = getBlindtestMode(championCount);
+  const [bestScore] = useState(() => getHighscore(highscoreMode));
+  const isGameOver = championList?.length === 0;
+  const isNewRecord = isGameOver && score > bestScore;
   const isMutedRef = useRef(isMuted);
   const previousStepRef = useRef(0);
   // Champion déjà passé proposé comme réponse : message temporaire sous le champ
@@ -154,6 +165,11 @@ export default function Game1Infinite({
     if (!isReady || status !== "playing" || isMutedRef.current) return;
     if (pixelStep > previousStep) playStepSound(pixelStep);
   }, [pixelStep, isReady, status]);
+
+  // Fin de partie : enregistre le score s'il bat le record du mode
+  useEffect(() => {
+    if (isGameOver) saveHighscore(highscoreMode, score);
+  }, [isGameOver, highscoreMode, score]);
 
   // Le message « déjà passé » disparaît tout seul après un moment
   useEffect(() => {
@@ -345,6 +361,8 @@ export default function Game1Infinite({
         getSplashUrl={getSplashUrl}
         perfectPoints={POINTS_MAX}
         onReplay={() => window.location.reload()}
+        bestScore={bestScore}
+        isNewRecord={isNewRecord}
       />
     );
   if (championList.length === 0)
@@ -361,6 +379,7 @@ export default function Game1Infinite({
           {foundCount} {foundCount > 1 ? "trouvés" : "trouvé"} · {missedCount}{" "}
           {missedCount > 1 ? "ratés" : "raté"}
         </p>
+        <HighscoreLine bestScore={bestScore} isNewRecord={isNewRecord} />
         <button
           onClick={() => window.location.reload()}
           className="mt-8 border border-secondary-accent dark:border-dark-secondary p-4 rounded-xl bg-secondary dark:bg-dark-secondary2 hover:border-accent hover:bg-secondary-accent dark:hover:bg-dark-secondary text-title dark:text-dark-title dark:hover:border-accent transition-colors"
@@ -390,11 +409,10 @@ export default function Game1Infinite({
             }
             status={status}
             championName={championList[chosenChampion].name}
-            timeLeft={roundDuration - elapsed}
             elapsed={elapsed}
             roundStart={roundStart}
             roundDuration={roundDuration}
-            revealCountdown={REVEAL_COUNTDOWN}
+            isLastStep={pixelStep === PIXEL_STEPS - 1}
             isMuted={isMuted}
             onToggleMute={toggleMute}
           />

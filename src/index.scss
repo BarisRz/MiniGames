@@ -63,6 +63,9 @@ html {
 html {
   scrollbar-width: auto;
   scrollbar-color: rgb(223, 223, 214) rgb(27, 27, 31);
+  // Place de la barre toujours réservée : quand une popup bloque le défilement (et
+  // masque la barre), la page ne se décale pas de quelques pixels
+  scrollbar-gutter: stable;
 }
 
 body {

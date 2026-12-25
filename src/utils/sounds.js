@@ -1,9 +1,12 @@
 /**
  * Petits sons d'interface générés avec l'API Web Audio : aucun fichier à charger.
- * Tous les sons sont très courts et à faible volume.
+ * Tous les sons sont très courts ; leur volume général se règle avec MASTER_VOLUME.
  */
 
 const MUTE_STORAGE_KEY = "minigames-muted";
+// Volume général, multiplie le volume de chaque son (1 = volumes d'origine, très discrets).
+// À 3, les sons restent courts mais s'entendent par-dessus un stream ou une vidéo.
+const MASTER_VOLUME = 3;
 
 let audioContext = null;
 
@@ -123,7 +126,10 @@ function scheduleTone(
   }
 
   gain.gain.setValueAtTime(0.0001, start);
-  gain.gain.exponentialRampToValueAtTime(volume, start + 0.005);
+  gain.gain.exponentialRampToValueAtTime(
+    Math.min(volume * MASTER_VOLUME, 1),
+    start + 0.005,
+  );
   gain.gain.exponentialRampToValueAtTime(0.0001, start + duration);
 
   oscillator.connect(gain).connect(ctx.destination);

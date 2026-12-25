@@ -1,6 +1,7 @@
 import PropTypes from "prop-types";
 import { Link } from "react-router-dom";
 import { Sparkles } from "lucide-react";
+import HighscoreLine from "./HighscoreLine";
 
 /**
  * Récapitulatif de fin de partie : une ligne par champion, dans l'ordre joué, avec son
@@ -13,6 +14,8 @@ function GameRecap({
   getSplashUrl,
   onReplay,
   perfectPoints = 10,
+  bestScore = 0,
+  isNewRecord = false,
 }) {
   const found = history.filter((round) => round.result === "correct").length;
   const missed = history.length - found;
@@ -31,6 +34,7 @@ function GameRecap({
           {found} {found > 1 ? "trouvés" : "trouvé"} · {missed}{" "}
           {missed > 1 ? "ratés" : "raté"}
         </p>
+        <HighscoreLine bestScore={bestScore} isNewRecord={isNewRecord} />
       </div>
 
       {/* Une ligne par champion */}
@@ -127,6 +131,8 @@ GameRecap.propTypes = {
   getSplashUrl: PropTypes.func.isRequired,
   onReplay: PropTypes.func.isRequired,
   perfectPoints: PropTypes.number, // Points d'une manche parfaite (aucun palier de netteté)
+  bestScore: PropTypes.number, // Record du mode avant cette partie
+  isNewRecord: PropTypes.bool,
 };
 
 export default GameRecap;
